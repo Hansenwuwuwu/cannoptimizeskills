@@ -1,6 +1,46 @@
-# 合成实验的输入约定
+# 示例与离线工具
 
-示例有两条独立演示。`source/reference.py` 是生成基线记录用的小型 CPU 源文件。其余 JSON 是手写的假想实验，示例 SHA 仅为占位，不是该参考函数的构建或测时结果。使用自己的真实数据时替换全部标识与指纹。
+[仓库首页](../README.md) · [按行去均值的两轮推演](../skills/cannjudge-opt/references/walkthrough.md) · [DataCopyPad 两行验证](../skills/cannjudge-opt/references/api-evidence.md)
+
+## 宽行快了 20%，短行慢了 50%，该合入吗？
+
+在**本仓库根目录**运行下面两条命令。只需 Python 3.10+ 标准库，无需 CANN、NPU 或比赛账号。系统使用 `python3` 时替换命令中的 `python`。
+
+```sh
+python skills/cannjudge-opt/scripts/opt.py compare examples/score.json examples/parent.json examples/candidate.json
+python skills/cannjudge-opt/scripts/opt.py workload examples/workload.json
+```
+
+下表使用合成数据。竞赛示例对三个点等权计分，两版共用同一份 TBest。工程示例按请求比例计算平均延迟。
+
+| 输入类型 | 基线 | 候选 | 耗时变化 | 对整题得分的贡献 | 工程请求占比 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 宽行 | 15 µs | 12 µs | −20% | +6.33 | 90% |
+| 短行 | 1 µs | 1.5 µs | +50% | −16.67 | 10% |
+| 尾块 | 3 µs | 3 µs | 持平 | 0 | 未纳入 |
+
+- **按竞赛得分选版本**，从 66.67 降至 56.33，保留基线。用下方的 `plan` 估算只改宽行、允许尾块略慢的方案，预计可增 6.19 分，仍需实测。
+- **按工程负载选版本**，平均延迟从 13.60 降至 10.95 µs。若短请求另有延迟要求，或目标是 p95，还需检查对应的原始样本。
+
+**下一轮先查短行实际走了哪条路径。** 如果短行也切到了新模板，就测不同宽度和对齐条件，寻找两条路径性能交叉的区间。如果短行仍走旧模板，就先查公共代码、编译产物和同源波动。详见[路径选择与边界验证](../skills/cannjudge-opt/references/contracts-routing.md)。
+
+## 创建基线记录并比较方案
+
+从仓库根目录执行。`start` 会创建一份新记录，已有同名文件时退出，避免覆盖实验历史。`plan` 按预计整体收益、可行性和成本排序。`review` 统计连续否定的次数和待核对的实验数。
+
+```sh
+python skills/cannjudge-opt/scripts/opt.py start demo examples/source baseline.local.md
+python skills/cannjudge-opt/scripts/opt.py plan examples/score.json examples/parent.json examples/ideas.json
+python skills/cannjudge-opt/scripts/opt.py profile examples/prof-a.json examples/prof-b.json
+python skills/cannjudge-opt/scripts/opt.py review examples/history.json
+python skills/cannjudge-opt/scripts/opt.py traffic 16000000 1000
+```
+
+`profile` 按配对键保留有效样本。示例中宽行总耗时有四对，向量耗时只有一对，尚不足以把收益归因于向量计算。`traffic` 只给出指定带宽假设下的耗时估算。
+
+## 合成实验的输入约定
+
+`start` 用 [source/reference.py](source/reference.py) 演示如何生成基线记录。其他命令读取独立构造的合成 JSON，其中的耗时和 SHA 仅用于演示。接入真实数据时请替换全部标识、指纹和测量值。
 
 | 文件 | 使用方法 |
 | --- | --- |
@@ -22,6 +62,18 @@ python skills/cannjudge-opt/scripts/codegen_diff.py A.bin B.bin
 python skills/cannjudge-opt/scripts/codegen_diff.py A.o B.o --objcopy /path/to/llvm-objcopy
 ```
 
-.cce 工具只按行匹配部分指令前缀、屏障、可识别的 DMA 参数，可输入单个文件或含 .cce 的目录。输出只描述匹配到的模式，无法计算动态执行次数。目录模式按文件名区分。
+[.cce 分析工具](../skills/cannjudge-opt/scripts/cce_analyze.py)只按行匹配部分指令前缀、屏障、可识别的 DMA 参数，可输入单个文件或含 .cce 的目录。输出只描述匹配到的模式，无法计算动态执行次数。目录模式按文件名区分。
 
-二进制工具默认按原始字节比较。两个 .o 输入会尝试用可信 llvm-objcopy 依次提取 .aicore_binary 和 .text，仅支持这个单镜像布局。多镜像需先按目标架构和 kernel 提取后分别比较。设备代码段相同也要核对 Host 计划、实际参数和运行环境。
+[二进制比较工具](../skills/cannjudge-opt/scripts/codegen_diff.py)默认按原始字节比较。两个 .o 输入会尝试用可信 llvm-objcopy 依次提取 .aicore_binary 和 .text，仅支持这个单镜像布局。多镜像需先按目标架构和 kernel 提取后分别比较。设备代码段相同也要核对 Host 计划、实际参数和运行环境。
+
+## 旧版迁移与测试
+
+旧版的 `prof_ab`、`pair_diff` 和 `headroom` 功能分别对应 `profile`、`compare` 和 `traffic`。输入格式与退出码有变化。旧版远端和队列脚本由项目自行接入，[gate.py](../adapters/gate.py) 只提供离线预检。
+
+欢迎提交带有适用条件、对照数据、失败边界和复现步骤的改进。使用合成或脱敏数据，注明外部材料的版本、来源和许可。请勿提交凭证、私有评测数据或未经许可的代码。
+
+```sh
+python -B -m unittest discover -s tests -v
+```
+
+[离线测试](../tests/) · [行为复核场景](../tests/SCENARIOS.md)
