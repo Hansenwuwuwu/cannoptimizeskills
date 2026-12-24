@@ -1,0 +1,32 @@
+{
+  "problem": "row-transform",
+  "parent_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ideas": [
+    {
+      "name": "one-size-tile",
+      "time_us": {
+        "wide": 12,
+        "tiny": 1.5
+      },
+      "confidence": 0.7,
+      "cost": 2
+    },
+    {
+      "name": "pack-rows",
+      "time_us": {
+        "wide": 12,
+        "tail": 3.02
+      },
+      "confidence": 0.6,
+      "cost": 1
+    },
+    {
+      "name": "tune-tail",
+      "time_us": {
+        "tail": 2.9
+      },
+      "confidence": 0.8,
+      "cost": 1
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.cannjudge/
+.env
+.env.*
+*.local.*
+*.pem
+*.key
+*.log
+*.zip
+*.o
+*.bin

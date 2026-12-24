@@ -1,0 +1,19 @@
+{
+  "problem": "row-transform",
+  "id": "demo-B",
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "points": {
+    "tiny": {
+      "status": "pass",
+      "time_us": 1.5
+    },
+    "wide": {
+      "status": "pass",
+      "time_us": 12
+    },
+    "tail": {
+      "status": "pass",
+      "time_us": 3
+    }
+  }
+}

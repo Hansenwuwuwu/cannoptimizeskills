@@ -1,0 +1,17 @@
+{
+  "problem": "row-transform",
+  "snapshot": "demo-frozen-01",
+  "formula": "log_mean",
+  "base": 1.5,
+  "count": 3,
+  "failure": "zero_total",
+  "missing_time": "unknown",
+  "target": [
+    "wide"
+  ],
+  "best_us": {
+    "tiny": 1,
+    "wide": 10,
+    "tail": 2
+  }
+}

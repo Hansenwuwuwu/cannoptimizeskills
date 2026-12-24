@@ -1,0 +1,20 @@
+{
+  "problem": "row-transform",
+  "metric": "mean_latency",
+  "environment": "demo/soc-v1/sdk-x/build-O2",
+  "protocol": "synthetic-mean-ABBA",
+  "parent_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "candidate_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "families": {
+    "tiny": {
+      "weight": 10,
+      "parent_us": 1,
+      "candidate_us": 1.5
+    },
+    "wide": {
+      "weight": 90,
+      "parent_us": 15,
+      "candidate_us": 12
+    }
+  }
+}

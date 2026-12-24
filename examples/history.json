@@ -1,0 +1,21 @@
+{
+  "problem": "row-transform",
+  "events": [
+    {
+      "kind": "M",
+      "outcome": "keep"
+    },
+    {
+      "kind": "S",
+      "outcome": "reject"
+    },
+    {
+      "kind": "P",
+      "outcome": "reject"
+    },
+    {
+      "kind": "M",
+      "outcome": "pending"
+    }
+  ]
+}

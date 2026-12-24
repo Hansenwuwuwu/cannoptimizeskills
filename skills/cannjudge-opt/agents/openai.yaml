@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ascend C 算子优化"
+  short_description: "从正确基线出发，定位瓶颈、查证接口、比较候选并规划下一轮实验"
+  default_prompt: "使用 $cannjudge-opt 接手当前算子，核对正确基线、分析瓶颈，按净收益选出并验证下一项改动。"

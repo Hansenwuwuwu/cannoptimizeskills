@@ -1,0 +1,34 @@
+{
+  "problem": "row-transform",
+  "case": "wide",
+  "environment": "demo/soc-v1/sdk-x/build-O2",
+  "unit": "us",
+  "protocol": "synthetic-ABBA-v1",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "rows": [
+    {
+      "pair": 1,
+      "dur": 15.1,
+      "vec": null,
+      "fix": null
+    },
+    {
+      "pair": 2,
+      "dur": 15.2,
+      "vec": 2,
+      "fix": null
+    },
+    {
+      "pair": 3,
+      "dur": 15,
+      "vec": 3,
+      "fix": null
+    },
+    {
+      "pair": 4,
+      "dur": 14.9,
+      "vec": null,
+      "fix": null
+    }
+  ]
+}
