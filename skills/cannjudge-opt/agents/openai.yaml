@@ -1,4 +1,4 @@
 interface:
   display_name: "Ascend C 算子优化"
-  short_description: "从正确基线出发，定位关键瓶颈，按整体收益逐轮验证并保留有效改动"
-  default_prompt: "使用 $cannjudge-opt 持续优化当前算子，先读题与源码、查同类实现和 API、复现正确基线，再优先验证高收益路线，按每轮证据继续或换路线，记录结果直到达到约定目标或停止条件。"
+  short_description: "从算子数学定义和性能证据出发，比较优化路线、判断收益与回退风险"
+  default_prompt: "使用 $cannjudge-opt 审查当前算子的数学定义、基线与瓶颈，比较可行路线的整体收益和风险，说明优先级与改判条件，按本次授权决定是否实施。"

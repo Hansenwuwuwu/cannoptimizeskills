@@ -2,6 +2,17 @@
 
 [仓库首页](../README.md) · [按行去均值的两轮推演](../skills/cannjudge-opt/references/walkthrough.md) · [DataCopyPad 两行验证](../skills/cannjudge-opt/references/api-evidence.md)
 
+## 从已有证据开始
+
+[独立安装后的工具表](../skills/cannjudge-opt/references/tools.md)按输入材料列出命令、返回值和限制。这里的路径以仓库根目录为准。下面两个命令使用项目自己的本地文件，只读检查，不启动算子。替换参数后再使用。
+
+```sh
+python skills/cannjudge-opt/scripts/kernel_argument_audit.py kernel.asc --type Plan
+python skills/cannjudge-opt/scripts/compare_outputs.py expected.npz actual.npz
+```
+
+第一个命令可筛查全局入口按值传入的规划参数有没有直接写入，返回 2 时先确认入口与类型。第二个命令需要 NumPy。两份归档使用相同输入和具名输出，默认严格比较，只有契约允许时才添加容差或特殊值选项。两个工具都不能代替项目验收。
+
 ## 宽行快了 20%，短行慢了 50%，该合入吗？
 
 在**本仓库根目录**运行下面两条命令。只需 Python 3.10+ 标准库，无需 CANN、NPU 或比赛账号。系统使用 `python3` 时替换命令中的 `python`。
@@ -35,6 +46,8 @@ python skills/cannjudge-opt/scripts/opt.py profile examples/prof-a.json examples
 python skills/cannjudge-opt/scripts/opt.py review examples/history.json
 python skills/cannjudge-opt/scripts/opt.py traffic 16000000 1000
 ```
+
+读 `plan` 的排序时，再考虑一次保守情景。如果 `pack-rows` 对短行也有额外初始化开销，原本省下的分数是否足以抵消？用同一父版和另一份假设表评估，优先查明能改变排序的成本。详见[策略指南](../skills/cannjudge-opt/references/strategies.md)。
 
 `profile` 按配对键保留有效样本。示例中宽行总耗时有四对，向量耗时只有一对，尚不足以把收益归因于向量计算。`traffic` 只给出指定带宽假设下的耗时估算。
 
@@ -75,5 +88,7 @@ python skills/cannjudge-opt/scripts/codegen_diff.py A.o B.o --objcopy /path/to/l
 ```sh
 python -B -m unittest discover -s tests -v
 ```
+
+单元测试只使用合成输入。缺少 NumPy 时跳过可选的数值对照测试，其余工具使用 Python 标准库。
 
 [离线测试](../tests/) · [行为复核场景](../tests/SCENARIOS.md)

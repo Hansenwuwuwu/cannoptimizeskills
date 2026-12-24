@@ -7,6 +7,7 @@
 | 想知道什么 | 首选来源和具体位置 | 搜什么，拿什么回来 | 找不到或冲突时 |
 | --- | --- | --- | --- |
 | 合法输入、输出顺序、精度、允许的优化 | 当前任务正式题面、勘误、FAQ、评测器、reference 和 runner | shape 范围、attrs、NaN、比较器、计时区间、是否含初始化 | 对照生成器和真实用例表，保留两个口径。用最小输入说明差异，按适用的正式规则执行，歧义影响正确性时求证 |
+| 能否降低复杂度、少读一遍或改变归约顺序 | 先读本题数学定义和 reference，再查下方竞赛档案的推导与生产算子的实现 | 列出每个输出依赖、可共享的中间量和等价条件，核对精度、稳定性与额外空间 | 在[策略指南](strategies.md)选相近的数据流。找不到同名算子时，用最小反例检验推导，明确未证条件 |
 | 当前到底跑哪个分支 | 当前项目维护源码、编译配置、源码快照与回执 | 从 Host 入口、tiling key、模板实例一路追到 Device，核对 SHA 和实际参数 | 本地 runner 记录路由或核对产物。注释、目录名、排行榜均不能证明走了哪条路径 |
 | API 在当前环境是否能用 | 实际构建用的 CANN SDK 头文件、[昇腾文档](https://www.hiascend.com/document) 对应产品和版本、[asc-devkit](https://gitcode.com/cann/asc-devkit) | 编译命令的 include 顺序、精确声明、受支持 dtype、架构宏、约束、示例 | 查下面的知识卡索引，再对照同版官方文档。不同版本分栏记录，最小编译加设备读写校验 |
 | API 易错点、相近故障、排查手册 | [cannbot-knowledge](https://gitcode.com/cann/cannbot-knowledge) 的 `knowledge/ops/ascendc/` | `apis/` 查接口，`guides/` 查用法，`runbooks/{compilation,precision,runtime,performance}/` 查症状 | 读卡片全文及上游来源，核对适用 SoC。索引不可用时可直接查 Markdown 或官方文档，注明查询范围 |
