@@ -1,29 +1,54 @@
 # cannjudge-opt · Ascend C 算子优化 Skill
 
-帮你和编程 Agent 接手一个已有的 Ascend C 算子，从正确基线出发，定位性能瓶颈，选择下一项改动，并判断哪些优化值得保留。适用于工程负载调优和 CANNJudge 比赛。
+给编程 Agent 的执行指南。接手一个已有算子，先验证基线正确性，再找最值得消除的开销。每轮只改一个主要变量，用测量结果决定下一轮从哪个版本、沿哪条路线继续。
 
-[Skill 入口](skills/cannjudge-opt/SKILL.md) · [参考仓库检索表](skills/cannjudge-opt/references/sources.md) · [优化策略](skills/cannjudge-opt/references/strategies.md) · [两轮实验示例](skills/cannjudge-opt/references/walkthrough.md) · [MIT](LICENSE)
+**Agent 从 [SKILL.md](skills/cannjudge-opt/SKILL.md) 开始。** 收到“继续”时，先查项目交接、当前源码和未结束的实验。按[执行流程](skills/cannjudge-opt/references/workflow.md)补齐缺少的证据，避免重跑已完成的工作。
 
-**宽行快了 20%，短行慢了 50%，这版该不该合入？** 在下面的合成示例里，同一个改动让工程负载的平均延迟减少 2.65 µs，却让整题得分下降 10.34 分。这个 Skill 帮你把目标、对照和总体收益分开看，再决定是拆分路径、继续实验，还是回退。
+## 优化主线
 
-## 快速上手
+| 顺序 | Agent 要做什么 | 做完后如何决定下一步 |
+| --- | --- | --- |
+| 1 · 读题与代码 | 对照题面、reference 和维护源码，追踪 Host 分派到实际 Kernel | 若历史通过版有合法反例，先隔离修复。保留[基线记录](skills/cannjudge-opt/references/baseline.md) |
+| 2 · 查参考与 API | 从[参考仓库](skills/cannjudge-opt/references/sources.md)找同类数据流，核对[目标 SDK 约束](skills/cannjudge-opt/references/api-evidence.md) | 写清能借用的机制、与本题的差异和验证方法 |
+| 3 · 跑通基线 | 在目标设备上编译、验算、测时，记录目标输入、边界、对照和波动 | 若必须重构，先证明等价并重新测时，结构版不单独提交 |
+| 4 · 选主攻方向 | 定位[关键路径](skills/cannjudge-opt/references/measurement.md)，按覆盖范围、整体收益和代价选[优化策略](skills/cannjudge-opt/references/strategies.md) | 证据不足先做区分原因的探针。证据充分就只改一个主要变量 |
+| 5 · 验证与评测 | 先验证正确性，再同机交错比较父版与候选。同类有效改动合并复测 | 有明确收益且获授权时提交一次。对数计分用[同一 TBest 快照](skills/cannjudge-opt/references/scoring.md)复算，工程按真实负载验收 |
+| 6 · 记录并继续 | 分开记录目标、对照和总体变化，更新[交接](skills/cannjudge-opt/references/handoff.md) | 有收益就从保留版继续。局部快、总体退就查[路由与回退](skills/cannjudge-opt/references/contracts-routing.md)。假设不成立就换机制 |
 
-### 在自己的算子项目中使用
+**先选方向，再选参数。** 能消除整趟计算或搬运时，先改算法或数据通路。主要时间花在等待和负载不均时，先改分核、流水或布局。有明确的资源边界和测量趋势后，再调 tile 和阈值。
+
+一条路线结束后，重新看本题剩余的机会。按用户约定的目标、预算和停止条件决定继续、换题或结束。可从[按行去均值的两轮推演](skills/cannjudge-opt/references/walkthrough.md)看完整过程，或查[历史复盘](skills/cannjudge-opt/references/lessons.md)中的 FFT 竞态、归一化精度和设备与 Judge 结果分歧。
+
+## 安装与调用
 
 把 [skills/cannjudge-opt](skills/cannjudge-opt/) 整个目录复制到目标项目的 `.agents/skills/` 下。按 [Codex 的技能目录约定](https://developers.openai.com/codex/skills/)，复制后应能看到 `.agents/skills/cannjudge-opt/SKILL.md`。保留同目录的 `agents/`、`references/`、`scripts/` 和 `LICENSE`。
 
-在目标项目里，可以直接交给 Agent 这样一项任务。
+在算子项目中给出目标和权限，例如下面这条任务。
 
 ```text
-使用 $cannjudge-opt 接手当前归一化算子，目标是降低真实请求的 p95 延迟。
-先对照 reference 和现有源码，找出正确基线，补测短行、长行和非对齐尾块。
-从性能数据里选一个最值得验证的瓶颈，每轮只改一个主要变量。
-可以本地改代码和运行测试，暂不提交。给出目标与对照的结果、保留哪版和下一步理由。
+使用 $cannjudge-opt 持续优化当前归一化算子，目标是降低真实请求的 p95 延迟。
+先复现正确基线，再选整体收益最大的可行方向。可用项目现有的开发设备，暂不提交。
+每轮记录目标和对照，保留有证据的改动。达到项目延迟目标或用完本轮预算后停下。
 ```
 
-只有源码也能开始。先做契约检查、CPU 验证和实验设计，拿到设备后再测基线。已有构建、SSH 或 Judge 工具的项目可以按[适配约定](adapters/README.md)接入。仓库脚本不会自动登录、读取凭证或提交代码。
+只有源码时，Agent 可先做静态审查、CPU 验证和候选准备。已有直接 Judge 授权时可使用项目的提交流程，明确标注未做的设备验证。仓库内的脚本只做离线分析，实际执行环境由[项目适配器](adapters/README.md)提供。
 
-### 不接设备，先跑一个例子
+## 参考资料去哪里找
+
+按当前问题选来源，不必预先克隆所有仓库。完整的[参考库检索表](skills/cannjudge-opt/references/sources.md)列出了具体文件、检索命令和来源冲突时的处理方法。
+
+| 要回答的问题 | 优先查哪里 | 具体看什么 |
+| --- | --- | --- |
+| API 有哪些限制，遇到相似报错怎么办？ | [cannbot-knowledge](https://gitcode.com/cann/cannbot-knowledge) | `knowledge/ops/ascendc/` 下的 `apis/`、`guides/` 和 `runbooks/` |
+| 这个重载能否在目标芯片上使用？ | 目标 SDK、[昇腾文档](https://www.hiascend.com/document)、[asc-devkit](https://gitcode.com/cann/asc-devkit) | 对齐 CANN 版本、SoC、函数签名、dtype、步长单位和暂存要求 |
+| 怎样写一个最小 API 验证？ | [asc-devkit 基础示例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/01_simd_cpp_api/03_basic_api)、[Ascend/samples](https://github.com/Ascend/samples) | 初始化、搬运方向、编译方式和 kernel 启动 |
+| 成熟算子如何分核、分块和处理尾部？ | [ops-nn](https://gitcode.com/cann/ops-nn)、[ops-transformer](https://gitcode.com/cann/ops-transformer) | 从 `op_host` 的 tiling 决策追到 `op_kernel` 的实际模板，再读 `tests` |
+| 同类优化有没有实测收益？ | [Ascend C 优化案例集](https://github.com/HyosungSink/CANN-AscendC-optimization-Cases) | 先看 README 的证据分级，再对照 `docs/` 的逐形状记录和 `code/` 的实现 |
+| 哪些竞赛思路能迁移到新题？ | [Ascend C 竞赛档案](https://github.com/Hansenwuwuwu/ascend-c-competition-archive) | 从 `methods/README.md` 进入设计复盘，核对原题契约、源码和迁移限制 |
+
+例如，想把逐行搬运合并成一次 `DataCopyPad`，可以先查知识库中 GM→UB 与 UB→GM 两张卡片，按当前 SDK 核对间隔单位，再看案例集的短行搬运方案。最后用两行不同标记、不同间隔验证第二行起点。见 [API 核验示例](skills/cannjudge-opt/references/api-evidence.md)。
+
+## 离线例子 · 宽行快了 20%，短行慢了 50%，该合入吗？
 
 在**本仓库根目录**运行下面两条命令。只需 Python 3.10+ 标准库，无需 CANN、NPU 或比赛账号。系统使用 `python3` 时替换命令中的 `python`。
 
@@ -44,35 +69,6 @@ python skills/cannjudge-opt/scripts/opt.py workload examples/workload.json
 - **按工程负载选版本**，平均延迟从 13.60 降至 10.95 µs。若短请求另有延迟要求，或目标是 p95，还需检查对应的原始样本。
 
 **下一轮先查短行实际走了哪条路径。** 如果短行也切到了新模板，就测不同宽度和对齐条件，寻找两条路径性能交叉的区间。如果短行仍走旧模板，就先查公共代码、编译产物和同源波动。详见[路径选择与边界验证](skills/cannjudge-opt/references/contracts-routing.md)。
-
-## 参考资料去哪里找
-
-按当前问题选来源，不必预先克隆所有仓库。完整的[参考库检索表](skills/cannjudge-opt/references/sources.md)列出了具体文件、检索命令和来源冲突时的处理方法。
-
-| 要回答的问题 | 优先查哪里 | 具体看什么 |
-| --- | --- | --- |
-| API 有哪些限制，遇到相似报错怎么办？ | [cannbot-knowledge](https://gitcode.com/cann/cannbot-knowledge) | `knowledge/ops/ascendc/` 下的 `apis/`、`guides/` 和 `runbooks/` |
-| 这个重载能否在目标芯片上使用？ | 目标 SDK、[昇腾文档](https://www.hiascend.com/document)、[asc-devkit](https://gitcode.com/cann/asc-devkit) | 对齐 CANN 版本、SoC、函数签名、dtype、步长单位和暂存要求 |
-| 怎样写一个最小 API 验证？ | [asc-devkit 基础示例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/01_simd_cpp_api/03_basic_api)、[Ascend/samples](https://github.com/Ascend/samples) | 初始化、搬运方向、编译方式和 kernel 启动 |
-| 成熟算子如何分核、分块和处理尾部？ | [ops-nn](https://gitcode.com/cann/ops-nn)、[ops-transformer](https://gitcode.com/cann/ops-transformer) | 从 `op_host` 的 tiling 决策追到 `op_kernel` 的实际模板，再读 `tests` |
-| 同类优化有没有实测收益？ | [Ascend C 优化案例集](https://github.com/HyosungSink/CANN-AscendC-optimization-Cases) | 先看 README 的证据分级，再对照 `docs/` 的逐形状记录和 `code/` 的实现 |
-| 哪些竞赛思路能迁移到新题？ | [Ascend C 竞赛档案](https://github.com/Hansenwuwuwu/ascend-c-competition-archive) | 从 `methods/README.md` 进入设计复盘，核对原题契约、源码和迁移限制 |
-
-例如，想把逐行搬运合并成一次 `DataCopyPad`，可以先查知识库中 GM→UB 与 UB→GM 两张卡片，按当前 SDK 核对间隔单位，再看案例集的短行搬运方案。最后用两行不同标记、不同间隔验证第二行起点。见 [API 核验示例](skills/cannjudge-opt/references/api-evidence.md)。
-
-## 怎样持续优化一个算子
-
-| 阶段 | 本轮要回答的问题 | 留下的记录 |
-| --- | --- | --- |
-| [接手基线](skills/cannjudge-opt/references/workflow.md) | 哪份源码可复现？公开点之外还有哪些合法输入？ | [基线记录](skills/cannjudge-opt/references/baseline.md)、源码 SHA256、已知反例 |
-| [定位瓶颈](skills/cannjudge-opt/references/measurement.md) | 慢在读写、计算、重排、同步还是负载不均？ | 关键路径、目标输入、未改对照、同源波动 |
-| [选择策略](skills/cannjudge-opt/references/strategies.md) | 改算法或数据通路、改流水结构，还是调分块参数？ | 一个主要变量、预期信号和否定条件 |
-| [验证收益](skills/cannjudge-opt/references/scoring.md) | 正确性是否保持？目标提速能否抵消其他路径的回退？ | 同机配对结果、逐项变化和整体指标 |
-| [决定下一轮](skills/cannjudge-opt/references/handoff.md) | 哪版继续维护？什么新证据值得重试旧方案？ | 维护版、最好单次、实验分支和下一项假设 |
-
-[策略表](skills/cannjudge-opt/references/strategies.md)覆盖逐元素、搬运与窗口、规约、量化、稀疏索引、排序压缩、矩阵计算、FFT、邻域搜索和特殊函数。遇到融合算子，按数据流拆成阶段，分别寻找可迁移的机制。
-
-建议先读[按行去均值的两轮推演](skills/cannjudge-opt/references/walkthrough.md)，再看[历史实验复盘](skills/cannjudge-opt/references/lessons.md)中的 FFT 共享参数竞态、归一化 NaN 反例和设备与 Judge 结果分歧。
 
 ## 离线工具与贡献
 
